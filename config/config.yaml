@@ -1,0 +1,48 @@
+# config.yaml
+# Central configuration for thresholds and paths used across the pipeline.
+# Referenced conceptually by src/validate.py and src/feature_engineering.py
+# (hardcoded there for demo clarity; in production these constants would
+# be loaded from this file via a small config-loading utility).
+
+sources:
+  mode: "real"  # "real" (default) or "synthetic_demo" — see src/extract.py
+  real_csv: "data/raw/real/ccpp_sensor_readings.csv"
+  synthetic_demo_csv_glob: "data/synthetic_demo/csv/*.csv"
+  synthetic_demo_json_glob: "data/synthetic_demo/json/*.json"
+
+# The real dataset carries no published timestamps (see extract.py
+# docstring); this anchor is used only to lay real readings out as a
+# sequential hourly time series for the pipeline's time-series features.
+synthetic_timestamp_sequencing:
+  start: "2019-01-01T00:00:00Z"
+  interval_hours: 1
+
+sensor_ranges:
+  AMBIENT_TEMP:       { min: -10.0, max: 50.0,   unit: "C" }
+  EXHAUST_VACUUM:      { min: 15.0,  max: 95.0,   unit: "CMHG" }
+  AMBIENT_PRESSURE:    { min: 970.0, max: 1050.0, unit: "MBAR" }
+  RELATIVE_HUMIDITY:   { min: 0.0,   max: 100.0,  unit: "PCT" }
+  POWER_OUTPUT:        { min: 380.0, max: 520.0,  unit: "MW" }
+
+sampling:
+  expected_interval_hours: 1
+  gap_tolerance_multiplier: 2
+
+validation:
+  max_quarantine_rate: 0.10
+  freshness_sla_hours: 24
+
+features:
+  rolling_windows: ["6h", "24h"]
+  lag_periods_hours: [1, 24]
+
+storage:
+  parquet_output_dir: "data/processed"
+  quarantine_output_dir: "data/quarantine"
+
+postgres:
+  host: "${PG_HOST:-localhost}"
+  port: "${PG_PORT:-5432}"
+  database: "${PG_DATABASE:-sensor_analytics}"
+  user: "${PG_USER:-postgres}"
+  schema: "sensor_analytics"
